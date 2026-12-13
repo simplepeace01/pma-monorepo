@@ -1,0 +1,21 @@
+# PMA runtime defaults.
+# This is declarative configuration; the runtime loader will be implemented
+# and tested in the Skills Foundation milestone.
+skills:
+  enabled: true
+  directory: "./skills"
+  discovery:
+    recursive: true
+    file_name: "SKILL.md"
+    include_hidden: false
+  selection:
+    mode: "relevant"
+    # If a prompt explicitly names one or more skills, use those requested
+    # skills instead of automatically selecting from the full directory.
+    explicit_prompt_selection: "override"
+    no_match: "continue_without_skill"
+  safety:
+    treat_skill_content_as_instructions: true
+    allow_skill_to_override_system_policy: false
+    allow_skill_to_execute_code_automatically: false
+    require_user_approval_for_external_side_effects: true
