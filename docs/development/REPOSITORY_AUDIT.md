@@ -2,110 +2,147 @@
 
 **Audit date:** 2026-12-13  
 **Repository:** `simplepeace01/pma-monorepo`  
-**Audited revision:** `aedc07881d73f8522956559057eb302a69cd05e8`  
-**Status:** Current-repository inspection complete; legacy comparison pending source access.
+**Monorepo revision audited:** `aedc07881d73f8522956559057eb302a69cd05e8`  
+**Legacy source:** User-supplied `pma.zip`  
+**Legacy archive SHA-256:** `901c2ca11764c674c2bbbca2dc151591820e062376348b96a4432a660e08e0ea`  
+**Status:** Both source trees inspected; migration map prepared for user review. No application code migrated.
 
 ## 1. Executive finding
 
-The repository is an architectural scaffold, not yet a runnable PMA application. The inspected tree contains configuration and planning documentation, directory placeholders, and a skills authoring template. It does not contain executable API, Telegram, browser-extension, AI-provider, database, workflow, or publishing implementation.
+The monorepo is an architectural scaffold, not yet a runnable PMA application. The uploaded legacy archive contains a working-shaped Python/FastAPI API, Telegram bot, AI provider routing, SQLite persistence, Docker Compose setup, PowerShell launch scripts, and an n8n workflow definition.
 
-No application code was changed during this audit.
+The archive is materially more complete than the monorepo. It is a credible foundation for migration, but several details need deliberate handling: the API reports version 0.3.0 while the README labels the project v0.2; the SQLite file contains existing records; the workflow is inactive in its JSON export; and Docker/native modes have different request paths.
 
-## 2. Current repository inventory
+Both Python source files passed Python AST syntax parsing. This was a static syntax check only; no runtime or integration tests were executed.
 
-| Area | Observed state | Audit conclusion |
-|---|---|---|
-| `apps/api` | Placeholder only | No runnable API or backend entry point |
-| `apps/telegram` | Placeholder only | No bot implementation |
-| `apps/browser-extension` | Placeholder only | No Manifest V3 extension |
-| `core/*` | Placeholder directories | No domain logic |
-| `packages/*` | Placeholder directories | No shared contracts or execution packages |
-| `integrations/ai` | Placeholder only | No provider adapters or routing |
-| `integrations/telegram` | Placeholder only | No Telegram integration |
-| `integrations/publishing` | Placeholder only | No publishing adapters |
-| `workflows/n8n` | Placeholder only | No workflow definitions |
-| `database` | Placeholder only | No schema or migrations |
-| `infrastructure/*` | Placeholder directories | No local, Docker, or cloud deployment implementation |
-| `tests/*` | Placeholder directories | No automated test suite |
-| `skills/` | README and template | Convention exists; runtime discovery/selection is not implemented |
-| `config/pma.yaml` | Declarative defaults | No runtime configuration loader is present |
-| `docs/` | Architecture, decisions, plan | Direction is documented, not executable |
+## 2. Current monorepo inventory
 
-The repository README accurately describes the project as a scaffold and explicitly avoids claiming that browser automation, WebMCP, publishing, or deployment are implemented.
+The monorepo contains:
+- The application and package directory scaffold.
+- `config/pma.yaml`, which declares default skills behavior.
+- Skills authoring documentation and a template.
+- Architecture, decision, and implementation planning documents.
 
-## 3. Existing architectural commitments to preserve during migration
+It does not yet contain executable API, Telegram, browser extension, AI provider, database, n8n, publishing, or skills-runtime implementation. The skills configuration is declarative and is not loaded by a runtime yet.
 
-The current documentation establishes these constraints:
+## 3. Legacy archive inventory
 
-- Windows local operation is the first target.
-- The repository remains a modular monorepo, with independently responsible applications and packages.
-- The backend direction is Python/FastAPI.
-- Telegram is the initial user interface.
-- Existing AI provider routing and failover behavior should be preserved where present in the legacy source.
-- n8n may orchestrate workflows, but core business logic should remain independently testable.
-- Publishing is approval-first.
-- Browser authentication remains user-controlled; browser cookies must not be exported or replayed.
-- Official APIs, website-provided WebMCP tools, controlled browser automation, and human handoff remain distinct execution paths.
-- Cloud browser/deployment is a future extension point, not a prerequisite for local operation.
+The archive contains 21 files (plus one empty directory entry), approximately 79 KB uncompressed:
 
-These are migration constraints, not proof that the corresponding runtime features currently exist in this repository.
+| Legacy path | Contents / role |
+|---|---|
+| `.env.example` | Environment-variable template; no populated secrets observed |
+| `.gitignore` | Excludes environment, virtualenv, bytecode, local data, and SQLite files |
+| `api/app/main.py` | FastAPI API, provider configuration/router, prompt, response parsing, SQLite persistence |
+| `api/requirements.txt` | API dependencies |
+| `api/Dockerfile` | API container image |
+| `bot/bot.py` | Telegram bot, allowlist, API/n8n request, content formatting |
+| `bot/requirements.txt` | Telegram bot dependencies |
+| `bot/Dockerfile` | Bot container image |
+| `data/pma.sqlite3` | Existing SQLite database |
+| `docker-compose.yml` | API, n8n, bot services and persistent volumes |
+| `n8n/workflows/pma-idea-to-content.json` | Webhook → API → response workflow |
+| `run-api.ps1`, `run-bot.ps1` | Native Windows startup scripts |
+| `requirements.txt` | Combined root dependency file |
+| `README.md` | Native Windows and Docker setup, commands, AI router notes |
+| `docs/AI-ROUTER.md` | Provider routing behavior |
+| `docs/NATIVE-WINDOWS.md` | Native Windows instructions |
+| `docs/SECURITY.md` | Security baseline |
+| `LICENSE` | Legacy MIT license file |
+| `api/app/__pycache__/*.pyc` | Generated Python bytecode; not source |
 
-## 4. Legacy PMA v0.2 comparison
+The ZIP includes a SQLite database with two application tables, `ideas` and `content_assets`, and one row in each. Record contents and user identifiers are intentionally not reproduced in this audit. The database must be treated as user data and must not be committed to the public repository.
 
-**Blocked pending source access.**
+The ZIP also includes Python bytecode for CPython 3.12 and 3.13. These generated files are not migration source and should be excluded.
 
-Earlier project work identifies a legacy implementation with Python/FastAPI, a Telegram bot, n8n integration, SQLite, Docker Compose/PowerShell launch scripts, and Gemini/Groq/OpenRouter provider configuration. The known historical paths include:
+## 4. Legacy runtime and dependency inventory
 
-- `api/app/main.py`
-- `bot/bot.py`
-- `n8n/workflows/pma-idea-to-content.json`
-- `docker-compose.yml`
-- `requirements.txt`
-- `run-api.ps1`
-- `run-bot.ps1`
-- `.env.example`
+### API
 
-These names and prior test observations are useful leads only. The actual source files, dependencies, current working state, and exact provider-routing behavior have not been inspected in this repository audit. They must not be treated as verified current code.
+- FastAPI application: `PMA Content API`.
+- API version returned by the application: `0.3.0`.
+- Routes observed: `GET /health` and `POST /generate`.
+- Request fields: `idea` (8–6000 chars), `source` (default `telegram`), and `user_id` (default empty).
+- Persistence: SQLite tables `ideas` and `content_assets`.
+- Configurable generation timeout: `GENERATION_TIMEOUT_SECONDS`, default 45 seconds.
+- Dependencies: FastAPI 0.115+, Uvicorn 0.30+, HTTPX 0.27+, Pydantic 2.8+ within the stated major-version bounds.
 
-No migration mapping is approved yet. In particular, do not copy files into the monorepo based only on historical path names.
+### AI routing
 
-## 5. Provisional migration questions
+The source supports five provider adapters: Gemini, Groq, OpenRouter, OpenAI, and Perplexity. Provider order is controlled by `AI_PROVIDER_ORDER`. It supports multiple keys per provider, rotates keys, tries another key after 401/403, and applies cooldowns for 429, 5xx, and network failures.
 
-Once the legacy source is available, inspect and record:
+The archive's `.env.example` lists Gemini, Groq, and OpenRouter only. OpenAI and Perplexity are supported in code but are not exposed in that template. The router reacts to provider errors; it does not pre-read quota balances. Preserve this behavior and test it before any refactor.
 
-1. Exact file tree and entry points.
-2. Python version and dependency versions.
-3. API routes, request/response formats, and runtime configuration.
-4. AI provider adapters, key selection, routing, retries, and failover.
-5. Telegram command/update handling and error behavior.
-6. SQLite schema, persistence behavior, and migration requirements.
-7. n8n workflow inputs, outputs, credentials, and dependencies.
-8. Docker and PowerShell startup behavior on Windows.
-9. Existing tests, manual verification steps, and known defects.
-10. Environment-variable names only; never copy secret values into the audit or repository.
+### Telegram
 
-## 6. Provisional destination map
+- Dependency: `python-telegram-bot >=21,<23`; HTTPX.
+- Commands: `/start`, `/help`, `/idea`; ordinary text is also treated as an idea.
+- Access control: numeric Telegram user allowlist via `ALLOWED_TELEGRAM_USER_IDS`.
+- Generation target is selected by `PMA_MODE`: n8n webhook or direct API.
+- Bot request timeout defaults to 90 seconds.
+- It returns drafts for X, Facebook, and TikTok; it does not publish.
 
-This is a proposed mapping based on the documented architecture. It must be reconciled with actual legacy files before migration.
+### Persistence
 
-| Legacy responsibility | Proposed monorepo destination | Migration rule |
-|---|---|---|
-| FastAPI application and routes | `apps/api` | Preserve routes and behavior before refactoring |
-| AI provider clients and routing | `integrations/ai` and/or `core/intelligence` | Separate provider I/O from routing policy; verify existing boundaries first |
-| Telegram bot | `apps/telegram` and `integrations/telegram` | Preserve commands and message behavior |
-| n8n workflow JSON | `workflows/n8n` | Preserve workflow semantics and document required credentials |
-| SQLite schema/data access | `database` and API persistence module | Preserve data compatibility; do not discard existing data |
-| Docker Compose | `infrastructure/docker` or `infrastructure/local` | Keep Windows local startup straightforward |
-| PowerShell launch scripts | `scripts` | Preserve usable developer commands |
-| Environment template | repository-root `.env.example` or documented config location | Include variable names and safe placeholders only |
-| Tests | `tests/unit` and `tests/integration` | Carry forward useful tests and add migration regression tests |
+The database schema has:
+- `ideas(id, raw_input, source, user_id, created_at)`
+- `content_assets(id, idea_id, platform, content_json, provider, model, created_at)`
 
-## 7. Required next input
+There are no declared foreign-key constraints or migration scripts in the archive. Preserve the existing database file and schema during migration. Add schema migrations only after confirming compatibility and a safe backup/restore path.
 
-Provide the GitHub URL for the legacy PMA v0.2 repository, or upload its source as a ZIP/archive. If it is a private repository, provide an accessible source archive instead.
+### Workflow and deployment
 
-After source inspection, complete the file-by-file mapping, dependency inventory, risk register, and preservation plan. Present that mapping for review before moving or rewriting any legacy code.
+- n8n workflow: webhook path `pma-idea`, HTTP POST to `http://pma-api:8000/generate`, then JSON response.
+- The exported workflow is marked `active: false`; it must be imported and activated in n8n for webhook mode.
+- Docker Compose defines API, n8n, and bot services with persistent volumes. n8n's editor is bound to localhost.
+- Docker bot mode is configured to call n8n.
+- Native Windows `run-bot.ps1` explicitly selects direct API mode; n8n is optional in native mode.
+- API Docker image uses Python 3.12; native setup documentation says Python 3.11+.
+- n8n image uses the mutable `latest` tag.
 
-## 8. User-interface wording constraint
+## 5. Version and behavior discrepancies to resolve
 
-The internal planning label **“Milestone 0”** is reserved for commit messages and planning documents. It must not appear in PMA application-facing content, interface labels, bot messages, logs intended for end users, or runtime status text. Prefer user-facing descriptions of the actual task or outcome instead of exposing internal project sequencing labels.
+1. **Version label:** legacy README says PMA v0.2, but the API code and health response report `0.3.0`. Confirm the intended release/version label before carrying it into the monorepo.
+2. **Provider list:** implementation supports five providers; the sample environment documents only three. Decide whether OpenAI and Perplexity should remain enabled/configurable in the migrated baseline.
+3. **Two execution modes:** native Windows calls the API directly; Docker mode routes through n8n. Preserve both unless the user explicitly chooses otherwise.
+4. **n8n activation:** workflow export is inactive. Import/activation is an operator step, not automatic behavior in the current archive.
+5. **Database migration:** the archive includes a populated local SQLite file, but it should not be checked into the monorepo. A user-controlled backup and local data migration procedure is required.
+6. **Dependency reproducibility:** requirements use version ranges, not a fully locked dependency set. Do not silently upgrade dependencies while migrating.
+
+## 6. Security and operational observations
+
+Positive controls present in the source:
+- `.env` is ignored by Git; only a blank/template `.env.example` is included.
+- Telegram access is checked against a numeric allowlist.
+- Native API binds to `127.0.0.1`.
+- Docker API has no published host port; it is on the internal Compose network.
+- n8n editor binds to localhost and uses a required encryption key.
+- Error URL diagnostics remove query parameters, and configured provider keys are redacted from response details.
+- Bot content is HTML-escaped before Telegram HTML formatting.
+- Publishing credentials and auto-publishing are not part of this legacy implementation.
+
+Items to preserve or address in later implementation:
+- The API has no application-level authentication. Its current exposure is constrained by the native loopback bind and Docker network design; any future remote/cloud exposure needs an explicit authentication and authorization layer.
+- The allowlist is fail-closed when empty, while `/start` reports the caller's Telegram ID to support setup. Keep this behavior deliberate and documented.
+- n8n uses `latest`; pin a tested version before production-style deployment.
+- Compose startup dependencies do not demonstrate readiness of n8n before the bot begins polling. Add health/readiness handling if needed after reproducing the current behavior.
+- The workflow is an external orchestration dependency in Docker mode; native mode bypasses it.
+- The SQLite archive contains user data. Do not copy it into Git; create a backup/migration procedure and keep runtime database storage local.
+- Do not migrate `__pycache__` or `.pyc` files.
+
+## 7. Proposed migration map
+
+The detailed file-by-file map is in [LEGACY_MIGRATION_MAP.md](LEGACY_MIGRATION_MAP.md). It favors a conservative first landing: preserve the current working boundaries and behavior, then refactor into deeper core/integration packages only after regression tests exist.
+
+## 8. Audit verification performed
+
+- Listed and inspected all archive entries.
+- Read the API, bot, workflow, Docker Compose, PowerShell scripts, dependency declarations, environment template, README, and security notes.
+- Inspected SQLite table definitions and row counts without reproducing record contents.
+- Parsed both Python source files successfully with Python's AST parser.
+- Did not install dependencies, start services, call AI providers, connect to Telegram/n8n, or execute the application.
+- Did not alter the uploaded archive or migrate any application code.
+
+## 9. Review gate
+
+Please review the migration map and confirm the version/provider/mode choices identified there. After that review, implementation can begin in a small slice with tests and a local Windows verification path. No legacy code has been moved or rewritten as part of this audit.

@@ -8,7 +8,7 @@
 
 Build PMA in small, verifiable slices. Each milestone should produce a working, testable result before the next begins. Do not attempt to implement the entire architecture in one pass.
 
-The current repository is an architectural scaffold. It contains no functioning API, Telegram bot, browser extension, WebMCP client, platform publisher, or skill runtime. Existing working PMA v0.2 code must be inspected and mapped before anything is migrated or rewritten.
+The current repository began as an architectural scaffold. The legacy PMA source archive has now been inspected and a migration map prepared. No application code has been moved yet.
 
 ### Working rules
 
@@ -20,7 +20,8 @@ The current repository is an architectural scaffold. It contains no functioning 
 - Keep publishing approval-first by default.
 - Never claim a feature is implemented merely because a folder, interface, or configuration entry exists.
 - Add tests alongside behavior, not as a later cleanup task.
-- Keep secrets out of source control and skill files.
+- Keep secrets and local user data out of source control and skill files.
+- Keep internal planning labels out of PMA application-facing content, interface labels, bot messages, and end-user status text.
 
 ## 2. Milestones
 
@@ -28,20 +29,15 @@ The current repository is an architectural scaffold. It contains no functioning 
 
 **Goal:** Establish what already exists and avoid duplicating or breaking it.
 
-Tasks:
-1. Inspect the current monorepo scaffold and record its baseline.
-2. Locate and inspect the existing PMA v0.2 repository/files supplied by the user.
-3. Map each existing component to the new monorepo structure.
-4. Identify duplicate responsibilities, missing dependencies, and migration risks.
-5. Agree on the migration map before moving or rewriting code.
+**Status:** Source inspection and proposed migration mapping complete; awaiting user review.
 
 Deliverables:
-- Existing-to-new path mapping.
-- Dependency and runtime inventory.
-- Preservation/migration notes.
-- A short list of implementation decisions requiring user approval.
+- Current monorepo inventory: `docs/development/REPOSITORY_AUDIT.md`.
+- File-by-file legacy mapping: `docs/development/LEGACY_MIGRATION_MAP.md`.
+- Dependency, runtime, persistence, security, and migration-risk notes.
+- User decisions required before migration.
 
-**Exit gate:** No code migration begins until the user reviews the mapping.
+**Exit gate:** User reviews the mapping and confirms the unresolved version, provider, execution-mode, and database decisions. No code migration begins before that review.
 
 ### Milestone 1 — Skills foundation and default discovery
 
@@ -79,12 +75,13 @@ Deliverables:
 **Goal:** Establish the API and stable internal message contracts without adding platform automation.
 
 Tasks:
-1. Confirm the existing FastAPI/backend code and preserve its working AI provider adapters.
-2. Define versioned request/response contracts for API, Telegram, and browser extension communication.
-3. Establish configuration loading and environment-variable validation.
-4. Add health/status endpoints and structured logging.
-5. Establish database access/migrations only after reviewing the existing SQLite implementation.
-6. Add unit and integration test conventions.
+1. Migrate the audited API with behavior-preserving tests.
+2. Preserve existing FastAPI routes and AI provider routing/failover before refactoring.
+3. Define versioned request/response contracts for API, Telegram, and browser extension communication.
+4. Establish configuration loading and environment-variable validation.
+5. Add health/status endpoints and structured logging.
+6. Preserve SQLite compatibility and introduce schema migrations only after a backup/restore test.
+7. Add unit and integration test conventions.
 
 Deliverables:
 - Runnable local API.
@@ -99,10 +96,10 @@ Deliverables:
 **Goal:** Restore or migrate the existing Telegram interface and idea-to-content workflow.
 
 Tasks:
-1. Audit and migrate the existing Telegram bot.
+1. Migrate the audited Telegram bot without changing commands or allowlist behavior.
 2. Connect it to the API through the agreed contract.
-3. Preserve AI provider routing/failover behavior.
-4. Reconnect the n8n idea-to-content workflow where appropriate.
+3. Preserve direct API and n8n modes unless a reviewed decision changes them.
+4. Preserve AI provider routing/failover behavior.
 5. Add request IDs, error reporting, and traceable workflow status.
 
 Deliverables:
@@ -207,7 +204,7 @@ Deliverables:
 ## 3. Suggested implementation order
 
 ```text
-Audit legacy code
+Audit legacy code and review migration map
       |
       v
 Skills foundation
@@ -236,11 +233,9 @@ Additional platforms + cloud provider
 
 ## 4. Scope boundaries for the first implementation round
 
-The first coding round should be limited to:
-- Milestone 0 audit, then
-- Milestone 1 skills foundation.
+The first coding round should be limited to the skills foundation after the audit review gate is satisfied. API and Telegram migration should then be implemented in their own reviewable slices. Do not combine skills runtime, API migration, Telegram migration, extension, WebMCP, and publishing into one implementation pass.
 
-Do not begin the API migration, Telegram migration, extension, WebMCP, or platform publishing in the same round. The audit may reveal that a different order is safer; if so, update this plan before implementation.
+The audit may reveal that a different order is safer; if so, update this plan before implementation.
 
 ## 5. Definition of done for every milestone
 
@@ -254,4 +249,4 @@ A milestone is complete only when:
 
 ## 6. Immediate next action
 
-Begin Milestone 0 by obtaining or inspecting the existing PMA v0.2 source tree. Produce the migration map and ask for review. Do not start moving code until that review is complete.
+Ask the user to review `LEGACY_MIGRATION_MAP.md` and confirm the version label, provider scope, execution modes, and database handling. After confirmation, proceed with the next small implementation slice. Do not move legacy code before approval.
