@@ -1,0 +1,50 @@
+services:
+  pma-api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_PATH: /app/data/pma.sqlite3
+    volumes:
+      - pma_data:/app/data
+    expose: ["8000"]
+    networks: [pma]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      GENERIC_TIMEZONE: Africa/Lagos
+      TZ: Africa/Lagos
+    ports: ["127.0.0.1:${N8N_PORT:-5678}:5678"]
+    volumes: ["n8n_data:/home/node/.n8n"]
+    networks: [pma]
+  pma-bot:
+    build:
+      context: .
+      dockerfile: apps/telegram/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PMA_MODE: n8n
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/pma-idea
+    networks: [pma]
+    depends_on: [n8n,pma-api]
+networks:
+  pma:
+    driver: bridge
+volumes:
+  pma_data:
+  n8n_data:
