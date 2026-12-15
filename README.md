@@ -15,7 +15,7 @@ The legacy generation workflow is now migrated into the monorepo:
 
 The API reports version 0.3.0, carried forward from the legacy implementation.
 
-Browser extension, WebMCP discovery, browser automation, runtime skill selection, platform account integrations and social publishing are not implemented yet. PMA does not publish content.
+The Chrome extension supports authenticated local connection and user-triggered, read-only inspection of the active tab, including WebMCP tool discovery where supported. It does not invoke tools, automate page controls, or publish content. Runtime skill selection, browser fallback automation, platform account integrations and social publishing remain unimplemented.
 
 ## Architecture direction
 
@@ -50,6 +50,10 @@ The native scripts load the root .env file. The API listens on 127.0.0.1:8000; n
 5. Activate the imported workflow.
 
 The workflow is inactive until imported and activated. The Telegram container uses n8n mode; the API remains private to the Docker network.
+
+## Chrome browser bridge
+
+See [apps/browser-extension/README.md](apps/browser-extension/README.md) for setup. Configure `PMA_BROWSER_BRIDGE_TOKEN` in `.env`, restart the API, then load the unpacked extension from `apps/browser-extension` in `chrome://extensions`. Inspection is user-triggered and read-only.
 
 ## Provider configuration
 

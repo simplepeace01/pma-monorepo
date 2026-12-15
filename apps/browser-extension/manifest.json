@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "PMA Browser Bridge",
+  "version": "0.1.0",
+  "description": "Connect PMA to the active Chrome tab when you explicitly request an inspection.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*"
+  ],
+  "action": {
+    "default_title": "PMA Browser Bridge",
+    "default_popup": "popup.html"
+  }
+}

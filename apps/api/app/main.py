@@ -1,16 +1,43 @@
 """PMA generation API; migrated from the legacy local implementation."""
-import json, os, re, sqlite3, time, uuid
+import hmac, json, os, re, sqlite3, time, uuid
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from pathlib import Path
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 DB_PATH = Path(os.getenv("DATABASE_PATH", "./data/pma.sqlite3"))
 TIMEOUT = float(os.getenv("GENERATION_TIMEOUT_SECONDS", "45"))
 app = FastAPI(title="PMA Content API", version="0.3.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[],
+    allow_origin_regex=r"^chrome-extension://[a-p]{32}$",
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+    allow_credentials=False,
+)
 cooldowns: dict[str, float] = {}
 key_cursor: dict[str, int] = {}
+
+class BrowserInspection(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+    title: str = Field(default="", max_length=300)
+    webmcp_available: bool = False
+    tools: list[dict] = Field(default_factory=list, max_length=20)
+    discovery_error: str | None = Field(default=None, max_length=240)
+
+
+def _require_browser_bridge(authorization: str | None) -> None:
+    expected = os.getenv("PMA_BROWSER_BRIDGE_TOKEN", "").strip()
+    if len(expected) < 32:
+        raise HTTPException(503, "Browser bridge is disabled. Configure PMA_BROWSER_BRIDGE_TOKEN.")
+    supplied = authorization[7:].strip() if authorization and authorization.startswith("Bearer ") else ""
+    if not supplied or not hmac.compare_digest(supplied, expected):
+        raise HTTPException(401, "Invalid browser bridge token.")
+
 
 class GenerateRequest(BaseModel):
     idea: str = Field(min_length=8, max_length=6000)
@@ -49,6 +76,26 @@ def startup():
 @app.get("/health")
 def health():
     return {"ok": True, "version": app.version, "configured_providers": [p["name"] for p in configs()]}
+
+@app.get("/browser/bridge/health")
+def browser_bridge_health(authorization: str | None = Header(default=None)):
+    _require_browser_bridge(authorization)
+    return {"ok": True, "bridge": "ready"}
+
+
+@app.post("/browser/bridge/inspect")
+def browser_bridge_inspect(request: BrowserInspection, authorization: str | None = Header(default=None)):
+    _require_browser_bridge(authorization)
+    parsed = urlsplit(request.url)
+    local_http = parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}
+    if parsed.scheme != "https" and not local_http:
+        raise HTTPException(422, "Only HTTPS pages or loopback HTTP pages can be inspected.")
+    if parsed.username or parsed.password:
+        raise HTTPException(422, "Page URLs must not contain embedded credentials.")
+    if len(json.dumps(request.tools, ensure_ascii=False, default=str)) > 12000:
+        raise HTTPException(413, "WebMCP tool metadata exceeds the inspection size limit.")
+    return {"ok": True, "accepted": True, "webmcp_available": request.webmcp_available, "tool_count": len(request.tools)}
+
 
 def prompt_for(idea: str) -> str:
     return f"""You are PMA, a personal media content strategist.

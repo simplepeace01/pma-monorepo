@@ -111,22 +111,23 @@ Deliverables:
 
 ### Milestone 4 — Browser bridge and Chrome extension foundation
 
+**Status:** Initial local bridge and read-only active-tab inspection implemented; tool invocation and browser fallback remain out of scope.
+
 **Goal:** Establish a secure local communication path between PMA and a manually authenticated Chrome session.
 
 Tasks:
-1. Define the browser-provider interface.
-2. Implement the local Chrome connection approach and threat model.
-3. Create the minimal Manifest V3 extension shell.
-4. Add extension/backend authentication and strict message validation.
-5. Detect supported platform tabs without reading or exporting credentials.
-6. Add explicit connection status and diagnostic logging.
+1. Define and document the local browser bridge contract.
+2. Implement a Manifest V3 extension with activeTab-only inspection.
+3. Add bearer-token authentication and extension-origin CORS restrictions.
+4. Detect WebMCP tool metadata in the explicitly selected page without invoking tools.
+5. Add explicit connection status and bounded inspection payload validation.
 
 Deliverables:
 - Extension can connect to the local PMA backend.
-- PMA can identify a supported tab and report connection state.
-- No publishing action is implemented in this milestone.
+- User can inspect the active tab and receive a WebMCP capability report.
+- No publishing action or tool invocation is implemented in this milestone.
 
-**Exit gate:** Local connection works reliably and rejects unauthorized origins/messages.
+**Exit gate:** Local connection works reliably and rejects unauthorized origins/messages. Initial implementation is committed; manual Windows/Chrome verification remains required.
 
 ### Milestone 5 — WebMCP discovery and browser fallback
 
