@@ -33,7 +33,7 @@ Requirements: Windows 10/11, Python 3.11+, Telegram bot token, and at least one 
 
 1. From the repository root, copy .env.example to .env.
 2. Configure TELEGRAM_BOT_TOKEN, ALLOWED_TELEGRAM_USER_IDS, and one or more provider keys.
-3. Create and activate a virtual environment with py -3.12 -m venv .venv and .venv\Scripts\Activate.ps1.
+3. Create and activate a virtual environment with py -3.12 -m venv .venv and .\.venv\Scripts\Activate.ps1.
 4. Install dependencies with python -m pip install -r requirements.txt.
 5. In one PowerShell window, run ./scripts/run-api.ps1.
 6. In another PowerShell window, run ./scripts/run-bot.ps1.
