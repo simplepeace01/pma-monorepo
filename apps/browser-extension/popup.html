@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PMA Browser Bridge</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>PMA Browser Bridge</h1>
+      <p>Connect PMA to the tab you choose.</p>
+    </header>
+    <label for="apiUrl">Local PMA API</label>
+    <input id="apiUrl" type="url" value="http://127.0.0.1:8000" autocomplete="url">
+    <label for="token">Bridge token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="Paste PMA_BROWSER_BRIDGE_TOKEN">
+    <button id="saveTest" type="button">Save and test connection</button>
+    <div class="rule"></div>
+    <button id="inspect" type="button" disabled>Inspect this tab</button>
+    <p id="status" role="status" aria-live="polite">Configure the local API and bridge token.</p>
+    <p class="note">Inspection runs only when you click the button. PMA receives the page URL, title, and WebMCP tool descriptions/schemas when available. No page content or login credentials are collected.</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

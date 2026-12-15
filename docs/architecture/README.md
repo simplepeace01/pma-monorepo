@@ -10,7 +10,7 @@ The backend coordinates domain logic in `core/` and delegates external work to i
 
 ## Browser execution boundary
 
-`packages/browser-bridge` defines the boundary between PMA and browser sessions. The extension in `apps/browser-extension` is the initial local Chrome adapter.
+`packages/browser-bridge` defines the boundary between PMA and browser sessions. The extension in `apps/browser-extension` is the initial local Chrome adapter. Its first slice supports authenticated local connection and user-triggered, read-only active-tab/WebMCP inspection; it does not invoke page tools or automate publishing.
 
 Platform execution should be routed by capability:
 1. Official platform API where it is available and suitable.
