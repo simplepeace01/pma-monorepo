@@ -19,8 +19,19 @@
     <button id="saveTest" type="button">Save and test connection</button>
     <div class="rule"></div>
     <button id="inspect" type="button" disabled>Inspect this tab</button>
+    <section aria-labelledby="draftHeading">
+      <h2 id="draftHeading">Prepare a draft in this page</h2>
+      <p class="note">Choose a text field found during inspection. PMA will insert your text there, but will never press Publish, Post, Send, or Submit.</p>
+      <label for="editableField">Text field on this page</label>
+      <select id="editableField" disabled>
+        <option>No fields found — inspect a page first</option>
+      </select>
+      <label for="draftText">Draft text</label>
+      <textarea id="draftText" rows="5" maxlength="10000" placeholder="Enter or paste the draft you want inserted..."></textarea>
+      <button id="fillDraft" type="button" disabled>Insert draft into selected field</button>
+    </section>
     <p id="status" role="status" aria-live="polite">Configure the local API and bridge token.</p>
-    <p class="note">Inspection runs only when you click the button. PMA receives the page URL, title, and WebMCP tool descriptions/schemas when available. No page content or login credentials are collected.</p>
+    <p class="note">Inspection reads labels and descriptions of visible text fields, not their contents. Password, search, email, and verification fields are excluded. Draft insertion happens only when you click the button and never submits the page.</p>
   </main>
   <script src="popup.js"></script>
 </body>
