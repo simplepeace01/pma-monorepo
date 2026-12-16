@@ -92,3 +92,15 @@ def test_extension_fallback_is_explicit_and_never_submits():
     assert "target.textContent = text" in popup
     assert 'world: "MAIN"' in popup
     assert "activeTab" in (Path("apps/browser-extension") / "manifest.json").read_text(encoding="utf-8")
+
+
+def test_extension_has_platform_adaptive_shadow_dom_inspection():
+    popup = (Path("apps/browser-extension") / "popup.js").read_text(encoding="utf-8")
+    assert "deepQuerySelectorAll" in popup
+    assert "element.shadowRoot" in popup
+    assert 'location.hostname.endsWith(".tiktok.com")' in popup
+    assert "data-placeholder" in popup
+    assert 'document.execCommand("insertText", false, text)' in popup
+    # The existing generic contenteditable insertion path remains for X and other sites.
+    assert 'target.textContent = text' in popup
+    assert "closed shadow roots" in (Path("apps/browser-extension/README.md")).read_text(encoding="utf-8")

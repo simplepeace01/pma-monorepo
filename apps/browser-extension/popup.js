@@ -93,6 +93,34 @@ inspectButton.addEventListener("click", async () => {
           return style.visibility !== "hidden" && style.display !== "none" &&
             rect.width > 0 && rect.height > 0;
         };
+        // Traverse the document and open shadow roots without reading page text or field values.
+        const deepQuerySelectorAll = (root, selector) => {
+          const matches = [];
+          const visited = new Set();
+          const visit = node => {
+            if (!node || visited.has(node)) return;
+            visited.add(node);
+            if (!node.querySelectorAll) return;
+            matches.push(...node.querySelectorAll(selector));
+            for (const element of node.querySelectorAll("*")) {
+              if (element.shadowRoot) visit(element.shadowRoot);
+            }
+          };
+          visit(root);
+          return [...new Set(matches)];
+        };
+        const editorScore = element => {
+          if (!(location.hostname === "tiktok.com" || location.hostname.endsWith(".tiktok.com"))) return 0;
+          let score = element.isContentEditable ? 2 : 0;
+          let node = element;
+          for (let depth = 0; node && depth < 6; depth += 1, node = node.parentElement || node.getRootNode()?.host) {
+            const hints = ["aria-label", "placeholder", "data-placeholder", "data-testid", "id", "class", "role", "name"]
+              .map(attribute => node.getAttribute?.(attribute) || "").join(" ").toLowerCase();
+            if (/caption|describe|post|write|video|content|editor/.test(hints)) score += depth === 0 ? 5 : 2;
+            if (/comment|search|message|chat|username|email|verification/.test(hints)) score -= 5;
+          }
+          return score;
+        };
         const labelFor = element => {
           const aria = element.getAttribute("aria-label");
           const labelledBy = element.getAttribute("aria-labelledby");
@@ -101,9 +129,9 @@ inspectButton.addEventListener("click", async () => {
             label || element.getAttribute("name") || "").trim().slice(0, 120);
         };
         const collectEditableFields = () => {
-          const candidates = Array.from(document.querySelectorAll(
-            'textarea, input[type="text"], input:not([type]), [contenteditable="true"], [role="textbox"]'
-          ));
+          const candidates = deepQuerySelectorAll(document,
+            'textarea, input[type="text"], input:not([type]), [contenteditable], [role="textbox"]'
+          );
           return candidates.filter(element => {
             const type = (element.getAttribute("type") || "").toLowerCase();
             const description = [
@@ -115,7 +143,7 @@ inspectButton.addEventListener("click", async () => {
               !/search|email|password|phone|telephone|username|user name|verification|otp|code/.test(description) &&
               (element.isContentEditable || element.tagName === "TEXTAREA" ||
                 (element.tagName === "INPUT" && (type === "text" || !type)));
-          }).slice(0, 20).map((element, index) => ({
+          }).sort((a, b) => editorScore(b) - editorScore(a)).slice(0, 20).map((element, index) => ({
             index,
             tag: element.tagName.toLowerCase(),
             role: String(element.getAttribute("role") || "").slice(0, 40),
@@ -203,9 +231,37 @@ fillButton.addEventListener("click", async () => {
           return style.visibility !== "hidden" && style.display !== "none" &&
             rect.width > 0 && rect.height > 0;
         };
-        const candidates = Array.from(document.querySelectorAll(
-          'textarea, input[type="text"], input:not([type]), [contenteditable="true"], [role="textbox"]'
-        )).filter(element => {
+        // Traverse the document and open shadow roots without reading page text or field values.
+        const deepQuerySelectorAll = (root, selector) => {
+          const matches = [];
+          const visited = new Set();
+          const visit = node => {
+            if (!node || visited.has(node)) return;
+            visited.add(node);
+            if (!node.querySelectorAll) return;
+            matches.push(...node.querySelectorAll(selector));
+            for (const element of node.querySelectorAll("*")) {
+              if (element.shadowRoot) visit(element.shadowRoot);
+            }
+          };
+          visit(root);
+          return [...new Set(matches)];
+        };
+        const editorScore = element => {
+          if (!(location.hostname === "tiktok.com" || location.hostname.endsWith(".tiktok.com"))) return 0;
+          let score = element.isContentEditable ? 2 : 0;
+          let node = element;
+          for (let depth = 0; node && depth < 6; depth += 1, node = node.parentElement || node.getRootNode()?.host) {
+            const hints = ["aria-label", "placeholder", "data-placeholder", "data-testid", "id", "class", "role", "name"]
+              .map(attribute => node.getAttribute?.(attribute) || "").join(" ").toLowerCase();
+            if (/caption|describe|post|write|video|content|editor/.test(hints)) score += depth === 0 ? 5 : 2;
+            if (/comment|search|message|chat|username|email|verification/.test(hints)) score -= 5;
+          }
+          return score;
+        };
+        const candidates = deepQuerySelectorAll(document,
+          'textarea, input[type="text"], input:not([type]), [contenteditable], [role="textbox"]'
+        ).filter(element => {
           const type = (element.getAttribute("type") || "").toLowerCase();
           const description = [
             element.getAttribute("aria-label"), element.getAttribute("placeholder"),
@@ -216,7 +272,7 @@ fillButton.addEventListener("click", async () => {
             !/search|email|password|phone|telephone|username|user name|verification|otp|code/.test(description) &&
             (element.isContentEditable || element.tagName === "TEXTAREA" ||
             (element.tagName === "INPUT" && (type === "text" || !type)));
-        }).slice(0, 20);
+        }).sort((a, b) => editorScore(b) - editorScore(a)).slice(0, 20);
         const target = candidates[selectedIndex];
         if (!target) throw new Error("The selected text field is no longer available. Inspect the page again.");
         const currentField = {
@@ -238,8 +294,22 @@ fillButton.addEventListener("click", async () => {
         }
         target.focus();
         if (target.isContentEditable) {
-          target.textContent = text;
-          target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+          const isTikTok = location.hostname === "tiktok.com" || location.hostname.endsWith(".tiktok.com");
+          if (isTikTok) {
+            const selection = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            const inserted = document.execCommand("insertText", false, text);
+            if (!inserted) {
+              target.replaceChildren(document.createTextNode(text));
+              target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+            }
+          } else {
+            target.textContent = text;
+            target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+          }
         } else {
           const prototype = target.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
           const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
