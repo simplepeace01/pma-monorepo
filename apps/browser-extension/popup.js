@@ -110,7 +110,7 @@ inspectButton.addEventListener("click", async () => {
           return [...new Set(matches)];
         };
         const editorScore = element => {
-          if (!/(^|\\.)tiktok\\.com$/i.test(location.hostname)) return 0;
+          if (!(location.hostname === "tiktok.com" || location.hostname.endsWith(".tiktok.com"))) return 0;
           let score = element.isContentEditable ? 2 : 0;
           let node = element;
           for (let depth = 0; node && depth < 6; depth += 1, node = node.parentElement || node.getRootNode()?.host) {
@@ -248,7 +248,7 @@ fillButton.addEventListener("click", async () => {
           return [...new Set(matches)];
         };
         const editorScore = element => {
-          if (!/(^|\\.)tiktok\\.com$/i.test(location.hostname)) return 0;
+          if (!(location.hostname === "tiktok.com" || location.hostname.endsWith(".tiktok.com"))) return 0;
           let score = element.isContentEditable ? 2 : 0;
           let node = element;
           for (let depth = 0; node && depth < 6; depth += 1, node = node.parentElement || node.getRootNode()?.host) {
@@ -294,8 +294,22 @@ fillButton.addEventListener("click", async () => {
         }
         target.focus();
         if (target.isContentEditable) {
-          target.textContent = text;
-          target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+          const isTikTok = location.hostname === "tiktok.com" || location.hostname.endsWith(".tiktok.com");
+          if (isTikTok) {
+            const selection = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            const inserted = document.execCommand("insertText", false, text);
+            if (!inserted) {
+              target.replaceChildren(document.createTextNode(text));
+              target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+            }
+          } else {
+            target.textContent = text;
+            target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+          }
         } else {
           const prototype = target.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
           const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
