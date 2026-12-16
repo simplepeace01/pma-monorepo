@@ -27,6 +27,7 @@ class BrowserInspection(BaseModel):
     title: str = Field(default="", max_length=300)
     webmcp_available: bool = False
     tools: list[dict] = Field(default_factory=list, max_length=20)
+    editable_fields: list[dict] = Field(default_factory=list, max_length=20)
     discovery_error: str | None = Field(default=None, max_length=240)
 
 
@@ -92,9 +93,19 @@ def browser_bridge_inspect(request: BrowserInspection, authorization: str | None
         raise HTTPException(422, "Only HTTPS pages or loopback HTTP pages can be inspected.")
     if parsed.username or parsed.password:
         raise HTTPException(422, "Page URLs must not contain embedded credentials.")
-    if len(json.dumps(request.tools, ensure_ascii=False, default=str)) > 12000:
-        raise HTTPException(413, "WebMCP tool metadata exceeds the inspection size limit.")
-    return {"ok": True, "accepted": True, "webmcp_available": request.webmcp_available, "tool_count": len(request.tools)}
+    metadata_size = len(json.dumps(
+        {"tools": request.tools, "editable_fields": request.editable_fields},
+        ensure_ascii=False, default=str
+    ))
+    if metadata_size > 16000:
+        raise HTTPException(413, "Browser inspection metadata exceeds the size limit.")
+    return {
+        "ok": True,
+        "accepted": True,
+        "webmcp_available": request.webmcp_available,
+        "tool_count": len(request.tools),
+        "editable_field_count": len(request.editable_fields),
+    }
 
 
 def prompt_for(idea: str) -> str:

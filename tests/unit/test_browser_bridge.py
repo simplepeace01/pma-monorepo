@@ -46,9 +46,13 @@ def test_browser_inspection_is_acknowledged_without_persisting(monkeypatch):
         title="Example",
         webmcp_available=True,
         tools=[{"name": "search", "description": "Search page", "inputSchema": {"type": "object"}}],
+        editable_fields=[{"tag": "textarea", "label": "Post text", "placeholder": "Write something"}],
     )
     result = browser_bridge_inspect(payload, "Bearer " + token)
-    assert result == {"ok": True, "accepted": True, "webmcp_available": True, "tool_count": 1}
+    assert result == {
+        "ok": True, "accepted": True, "webmcp_available": True,
+        "tool_count": 1, "editable_field_count": 1,
+    }
 
 
 def test_browser_inspection_rejects_non_secure_remote_urls(monkeypatch):
@@ -74,3 +78,17 @@ def test_extension_uses_active_tab_and_no_broad_site_permissions():
     assert 'world: "MAIN"' in popup
     assert "location.origin" in popup
     assert "location.href" not in popup
+
+
+def test_extension_fallback_is_explicit_and_never_submits():
+    popup = (Path("apps/browser-extension") / "popup.js").read_text(encoding="utf-8")
+    assert 'id="fillDraft"' in (Path("apps/browser-extension") / "popup.html").read_text(encoding="utf-8")
+    assert "Insert draft into selected field" in (Path("apps/browser-extension") / "popup.html").read_text(encoding="utf-8")
+    assert "PMA will insert your text there, but will never press Publish, Post, Send, or Submit." in (Path("apps/browser-extension") / "popup.html").read_text(encoding="utf-8")
+    assert "target.click(" not in popup
+    assert "form.submit(" not in popup
+    assert "location.href" not in popup
+    assert "target.value" in popup
+    assert "target.textContent = text" in popup
+    assert 'world: "MAIN"' in popup
+    assert "activeTab" in (Path("apps/browser-extension") / "manifest.json").read_text(encoding="utf-8")
