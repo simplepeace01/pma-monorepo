@@ -78,3 +78,17 @@ def test_extension_uses_active_tab_and_no_broad_site_permissions():
     assert 'world: "MAIN"' in popup
     assert "location.origin" in popup
     assert "location.href" not in popup
+
+
+def test_extension_fallback_is_explicit_and_never_submits():
+    popup = (Path("apps/browser-extension") / "popup.js").read_text(encoding="utf-8")
+    assert 'id="fillDraft"' in (Path("apps/browser-extension") / "popup.html").read_text(encoding="utf-8")
+    assert "Insert draft into selected field" in (Path("apps/browser-extension") / "popup.html").read_text(encoding="utf-8")
+    assert "PMA will insert your text there, but will never press Publish, Post, Send, or Submit." in (Path("apps/browser-extension") / "popup.html").read_text(encoding="utf-8")
+    assert "target.click(" not in popup
+    assert "form.submit(" not in popup
+    assert "location.href" not in popup
+    assert "target.value" in popup
+    assert "target.textContent = text" in popup
+    assert 'world: "MAIN"' in popup
+    assert "activeTab" in (Path("apps/browser-extension") / "manifest.json").read_text(encoding="utf-8")
