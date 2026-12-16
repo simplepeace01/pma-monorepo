@@ -222,8 +222,12 @@ fillButton.addEventListener("click", async () => {
         const currentField = {
           tag: target.tagName.toLowerCase(),
           role: String(target.getAttribute("role") || "").slice(0, 40),
-          label: String(target.getAttribute("aria-label") ||
-            (target.labels?.[0]?.innerText || "") || target.getAttribute("name") || "").trim().slice(0, 120),
+          label: (() => {
+            const labelledBy = target.getAttribute("aria-labelledby");
+            return String(target.getAttribute("aria-label") ||
+              (labelledBy ? document.getElementById(labelledBy)?.innerText : "") ||
+              target.labels?.[0]?.innerText || target.getAttribute("name") || "").trim().slice(0, 120);
+          })(),
           placeholder: String(target.getAttribute("placeholder") || "").slice(0, 120),
           id: String(target.id || "").slice(0, 120),
           name: String(target.getAttribute("name") || "").slice(0, 120),
