@@ -122,6 +122,8 @@ inspectButton.addEventListener("click", async () => {
             label: labelFor(element),
             placeholder: String(element.getAttribute("placeholder") || "").slice(0, 120),
             description: String(element.getAttribute("aria-label") || element.getAttribute("data-placeholder") || "").slice(0, 120),
+            id: String(element.id || "").slice(0, 120),
+            name: String(element.getAttribute("name") || "").slice(0, 120),
             contenteditable: Boolean(element.isContentEditable)
           }));
         };
@@ -193,8 +195,8 @@ fillButton.addEventListener("click", async () => {
     const results = await chrome.scripting.executeScript({
       target: { tabId: inspectedTab.id },
       world: "MAIN",
-      args: [index, draft],
-      func: (selectedIndex, text) => {
+      args: [index, draft, editableFields[index]],
+      func: (selectedIndex, text, expectedField) => {
         const isVisible = element => {
           const style = getComputedStyle(element);
           const rect = element.getBoundingClientRect();
@@ -217,6 +219,19 @@ fillButton.addEventListener("click", async () => {
         }).slice(0, 20);
         const target = candidates[selectedIndex];
         if (!target) throw new Error("The selected text field is no longer available. Inspect the page again.");
+        const currentField = {
+          tag: target.tagName.toLowerCase(),
+          role: String(target.getAttribute("role") || "").slice(0, 40),
+          label: String(target.getAttribute("aria-label") ||
+            (target.labels?.[0]?.innerText || "") || target.getAttribute("name") || "").trim().slice(0, 120),
+          placeholder: String(target.getAttribute("placeholder") || "").slice(0, 120),
+          id: String(target.id || "").slice(0, 120),
+          name: String(target.getAttribute("name") || "").slice(0, 120),
+          contenteditable: Boolean(target.isContentEditable)
+        };
+        if (Object.keys(currentField).some(key => currentField[key] !== expectedField[key])) {
+          throw new Error("The selected field changed since inspection. Inspect the page again.");
+        }
         target.focus();
         if (target.isContentEditable) {
           target.textContent = text;
