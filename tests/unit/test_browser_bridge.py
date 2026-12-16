@@ -46,9 +46,13 @@ def test_browser_inspection_is_acknowledged_without_persisting(monkeypatch):
         title="Example",
         webmcp_available=True,
         tools=[{"name": "search", "description": "Search page", "inputSchema": {"type": "object"}}],
+        editable_fields=[{"tag": "textarea", "label": "Post text", "placeholder": "Write something"}],
     )
     result = browser_bridge_inspect(payload, "Bearer " + token)
-    assert result == {"ok": True, "accepted": True, "webmcp_available": True, "tool_count": 1}
+    assert result == {
+        "ok": True, "accepted": True, "webmcp_available": True,
+        "tool_count": 1, "editable_field_count": 1,
+    }
 
 
 def test_browser_inspection_rejects_non_secure_remote_urls(monkeypatch):
