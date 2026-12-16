@@ -1,37 +1,34 @@
 # Browser bridge contract
 
-## First local transport
+## Local browser adapter
 
-The first Chrome adapter talks to the API over loopback HTTP. The API accepts requests only from Chrome extension origins and requires a bearer token configured as `PMA_BROWSER_BRIDGE_TOKEN`. The extension rejects non-loopback API URLs.
+The Chrome Manifest V3 extension connects to the API over loopback HTTP with a bearer token. It runs only after the user clicks an extension action in the active tab. WebMCP discovery is optional; ordinary websites use a limited DOM-based fallback.
 
-The extension does not run in the background against every site. It uses Chrome's `activeTab` permission and injects a read-only inspection function into the current tab only after a user click.
+## Read-only page inspection
 
-## Inspection payload
+The extension may inspect visible, enabled text-entry candidates: textareas, text inputs, and contenteditable textboxes. It excludes password, search, email, hidden, verification, and similarly labelled fields. It reads only element type and bounded labels/descriptions; it never reads current field values or page body text.
 
-`POST /browser/bridge/inspect` accepts:
+The API accepts page origin, title, bounded WebMCP metadata, and bounded editable-field descriptions. It validates the page URL, authenticates the request, and returns counts only. Inspection metadata is not persisted.
 
-- `url`: the page origin only (not its path, query string, or fragment).
-- `title`: page title.
-- `webmcp_available`: whether a supported WebMCP discovery interface exists.
-- `tools`: up to 12 page-provided tool summaries with bounded names/descriptions and JSON schemas.
-- `discovery_error`: optional bounded discovery error.
+## Explicit draft insertion
 
-The API validates the payload, does not persist it, and returns only an acknowledgement and tool count. Page metadata and WebMCP schemas are untrusted input.
+After inspection, the user chooses one discovered text field, enters draft text in the extension, and explicitly clicks **Insert draft into selected field**. The extension checks that the active tab and origin have not changed, re-identifies the selected candidate, and inserts text into that field. It does not click or invoke any page controls.
 
-## Authentication
+Draft insertion never submits a form or activates Post, Publish, Send, or Submit. The user reviews and submits the content manually. A later action-execution layer must require a separate approval step tied to the exact target, action, and payload.
+
+## Authentication and privacy
 
 - Set a random 32-byte-or-greater token in `PMA_BROWSER_BRIDGE_TOKEN`.
-- Every bridge endpoint requires `Authorization: Bearer <token>`.
-- Missing server configuration disables the bridge.
-- CORS accepts Chrome extension origins only; it does not allow arbitrary web pages.
-- The extension stores the token in Chrome local extension storage. This is a local convenience, not a hardware-backed secret vault.
+- Every API bridge endpoint requires `Authorization: Bearer <token>`.
+- The extension only connects to `127.0.0.1`, `localhost`, or loopback.
+- No cookies, passwords, session tokens, local storage, or current text-field values are collected.
+- The extension uses Chrome's active-tab permission and does not monitor tabs in the background.
+- Page labels and attributes are untrusted metadata. The API does not persist them.
 
-## Explicit non-goals of this slice
+## Boundaries
 
-- No cookie, password, session-token, or browser-profile extraction.
-- No background tab monitoring or broad host permissions.
-- No WebMCP tool invocation.
-- No DOM clicking, form filling, or publication.
-- No remote/cloud connection using the local token.
-
-Tool execution requires a separate approval-bound design: tool metadata must be revalidated, inputs schema-validated, mutating actions identified, and approval tied to the exact action and payload.
+- No automatic publishing, clicking, sending, or form submission.
+- No credential or cookie extraction/replay.
+- No background monitoring or broad host permissions.
+- No remote/cloud access using the local bridge token.
+- WebMCP tools are discovered but not invoked by this fallback.
