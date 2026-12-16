@@ -8,6 +8,9 @@ This extension is a local, user-controlled connection between PMA and the active
 - Inspects the active tab only after you click **Inspect this tab**.
 - Discovers WebMCP tools when a page exposes the interface.
 - For ordinary websites, identifies visible, enabled text-entry fields using a DOM-based fallback.
+- Traverses open shadow roots when inspecting custom editors, including TikTok's more complex composer UI.
+- On TikTok, prioritizes likely caption/post editors using bounded accessibility and element-attribute hints; the generic detector remains available as a fallback.
+- Uses a rich-text insertion path for TikTok contenteditable editors, while retaining the existing insertion behavior for sites such as X.
 - Shows field labels and descriptions, but never reads the text already inside fields.
 - Lets you choose a discovered field and explicitly insert draft text into it.
 - Never submits a form or clicks Post, Publish, Send, or Submit.
@@ -28,6 +31,8 @@ This extension is a local, user-controlled connection between PMA and the active
 
 - The extension asks for access to the active tab only when you invoke inspection.
 - Inspection reads visible field metadata, not field values or page body text.
+- Shadow-DOM traversal is limited to open shadow roots. Cross-origin iframe editors and closed shadow roots are not inspected.
+- TikTok's editor changes over time; detection is heuristic and must be verified by the user before inserting a draft.
 - Draft insertion is a user-initiated action, restricted to a field found during the latest inspection of the same tab and origin.
 - Insertion does not submit or publish.
 - The local bridge token is stored in Chrome extension local storage, which is not a hardware-backed secret vault.
