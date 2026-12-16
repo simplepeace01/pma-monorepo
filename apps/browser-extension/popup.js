@@ -212,7 +212,8 @@ fillButton.addEventListener("click", async () => {
           return isVisible(element) && !element.disabled && !element.readOnly &&
             !["password", "search", "email", "hidden"].includes(type) &&
             !/search|email|password|phone|telephone|username|user name|verification|otp|code/.test(description) &&
-            (element.isContentEditable || element.tagName === "TEXTAREA" || type === "text" || !type);
+            (element.isContentEditable || element.tagName === "TEXTAREA" ||
+            (element.tagName === "INPUT" && (type === "text" || !type)));
         }).slice(0, 20);
         const target = candidates[selectedIndex];
         if (!target) throw new Error("The selected text field is no longer available. Inspect the page again.");
